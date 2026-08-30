@@ -1,31 +1,26 @@
-## 1. Introduction
+<div align="center">
 
-This document explains how to build, start, stop, and use the Inception infrastructure.
+# 👤 Inception — User Guide
 
-The project deploys a complete WordPress website using Docker Compose with the following services:
+**How to build, run, and use the Inception infrastructure.**
 
-* Nginx
-* WordPress
-* MariaDB
+This is the end-user manual. It covers what you need to install, how to bring the stack up, and how to reach each service once it's running.
 
-Bonus services:
+[Prerequisites](#-1-prerequisites) · [Build & Run](#-2-build--run) · [Stop & Clean](#-3-stop--clean) · [Access Services](#-4-access-services) · [Useful Commands](#-5-useful-commands) · [Troubleshooting](#-6-troubleshooting) · [Architecture](#-7-architecture)
 
-* Redis
-* FTP (vsftpd)
-* Adminer
-* Netdata
+</div>
 
 ---
 
-# 2. Requirements
+## 1. Prerequisites
 
 Before running the project, make sure you have:
 
-* Docker Engine
-* Docker Compose
-* GNU Make
-
-Verify:
+| Tool             | Check                          |
+|------------------|--------------------------------|
+| Docker Engine    | `docker --version`             |
+| Docker Compose   | `docker compose version`       |
+| GNU Make         | `make --version`               |
 
 ```bash
 docker --version
@@ -35,252 +30,201 @@ make --version
 
 ---
 
-# 3. Build the Project
+## 2. Build & Run
 
-Build every Docker image:
+### Build every image and start the full stack
 
 ```bash
 make
 ```
 
-or
+This is equivalent to `docker compose up --build -d`.
+
+### Build only (without starting)
 
 ```bash
 docker compose build
 ```
 
----
-
-# 4. Start the Infrastructure
-
-Launch every service:
+### Launch an already-built stack
 
 ```bash
 make up
-```
-
-or
-
-```bash
+# or
 docker compose up -d
 ```
 
 ---
 
-# 5. Stop the Infrastructure
+## 3. Stop & Clean
 
-Stop containers:
+| Goal                          | Command                                  |
+|-------------------------------|------------------------------------------|
+| Stop the stack (keep volumes) | `make down`                              |
+| Stop + remove volumes         | `make clean`                             |
+| Full reset (containers, volumes, images) | `make fclean`                  |
+| Rebuild from scratch          | `make re`                                |
 
-```bash
-make down
-```
-
-or
-
-```bash
-docker compose down
-```
-
----
-
-# 6. Remove Everything
-
-Stop containers, remove networks, volumes and images:
+Or directly with Docker Compose:
 
 ```bash
-make fclean
-```
-
-or
-
-```bash
-docker compose down -v
-docker system prune -af
+docker compose down             # stop
+docker compose down -v          # stop + delete volumes
+docker system prune -af         # nuke unused images, networks, build cache
 ```
 
 ---
 
-# 7. Access the Website
+## 4. Access Services
 
-Open your browser:
+> ⚠️ A self-signed certificate is used, so your browser will warn about an insecure connection on first visit. This is **expected** — accept the warning to continue.
+
+### WordPress site
 
 ```
 https://<DOMAIN_NAME>
 ```
 
-Example:
+Example (42 campus setup): `https://hrami.42.fr`
 
-```
-https://hrami.42.fr
-```
-
-Because a self-signed certificate is used, the browser will display a security warning.
-
-Accept the warning to continue.
-
----
-
-# 8. WordPress Administration
-
-Administration panel:
+### WordPress admin panel
 
 ```
 https://<DOMAIN_NAME>/wp-admin
 ```
 
-Login using the administrator credentials defined in the environment variables.
+Sign in with the administrator credentials defined in your `.env`:
 
----
+- `WP_ADMIN` / `WP_ADMIN_PASSWORD`
 
-# 9. Bonus Services
+### FTP
 
-## Redis
+| Setting      | Value             |
+|--------------|-------------------|
+| Host         | `<DOMAIN_NAME>`   |
+| Port         | `21`              |
+| Username     | `FTP_USER`        |
+| Password     | `FTP_PASSWORD`    |
+| Passive ports| `30000–30009`     |
 
-Redis is automatically configured and enabled as the WordPress object cache.
-
-No manual configuration is required.
-
----
-
-## FTP
-
-FTP allows remote management of WordPress files.
-
-Connection:
-
-* Host: `<DOMAIN_NAME>`
-* Port: `21`
-* Username: `FTP_USER`
-* Password: `FTP_PASSWORD`
-
-Passive ports:
-
-```
-30000-30009
-```
-
----
-
-## Adminer
-
-Database management interface:
+### Adminer (DB web UI)
 
 ```
 https://<DOMAIN_NAME>/adminer
 ```
 
-Use the MariaDB credentials defined in the environment variables.
+Sign in with the MariaDB credentials from your `.env`:
 
----
+- Server: `mariadb`
+- User: `MYSQL_USER`
+- Password: `MYSQL_PASSWORD`
+- Database: `MYSQL_DATABASE`
 
-## Netdata
-
-Monitoring dashboard:
+### Netdata (monitoring)
 
 ```
 https://<DOMAIN_NAME>/netdata
 ```
 
-Displays:
+Displays real-time metrics for:
 
-* CPU
-* Memory
-* Network
-* Docker Containers
+- CPU
+- Memory
+- Network
+- Docker containers
 
 ---
 
-# 10. Useful Commands
-
-View running containers:
+## 5. Useful Commands
 
 ```bash
+# List running containers
 docker ps
-```
 
-View logs:
+# Tail logs for the whole stack
+docker compose logs -f
 
-```bash
-docker compose logs
-```
+# Logs for a single service
+docker compose logs -f nginx
+docker compose logs -f wordpress
+docker compose logs -f mariadb
 
-Logs for one service:
-
-```bash
-docker compose logs nginx
-docker compose logs wordpress
-docker compose logs mariadb
-```
-
-Open a shell inside a container:
-
-```bash
+# Open an interactive shell inside a container
 docker exec -it wordpress bash
+docker exec -it mariadb bash
+
+# Inspect a container
+docker inspect wordpress
+
+# List volumes (verify persistence is in place)
+docker volume ls
 ```
 
 ---
 
-# 11. Troubleshooting
+## 6. Troubleshooting
 
-### Browser shows SSL warning
+### 🔒 Browser shows an SSL warning
 
-Expected behavior.
+**Expected behavior.** The project ships a self-signed certificate. Click through the warning to proceed. In production you'd swap this for a real CA-issued cert (e.g. Let's Encrypt).
 
-The project uses a self-signed certificate.
-
----
-
-### WordPress cannot connect to MariaDB
-
-Verify:
+### ❌ WordPress can't connect to MariaDB
 
 ```bash
 docker compose ps
 ```
 
-Ensure the MariaDB container is running.
+Make sure `mariadb` is in the `running` state, not `starting` or `restarting`. The WordPress init script will retry on its own once MariaDB is ready.
 
----
+### ❌ FTP won't connect
 
-### FTP cannot connect
+Check that:
 
-Verify:
+- Port `21` is exposed on the host.
+- Passive ports `30000–30009` are exposed.
+- Your client is using the right credentials (`FTP_USER` / `FTP_PASSWORD`).
+- Your firewall / NAT isn't blocking the passive port range.
 
-* Port 21 is exposed.
-* Passive ports (30000-30009) are exposed.
-* Correct FTP credentials are used.
-
----
-
-### Changes disappear after restarting
-
-Verify Docker volumes:
+### 💾 My changes disappeared after restart
 
 ```bash
 docker volume ls
 ```
 
-MariaDB should always use a persistent volume.
+Both `mariadb_data` and `wordpress_data` should be present. If they are, your data is safe — `make down` keeps volumes, only `make clean` and `make fclean` remove them.
+
+### 🐳 Container won't start / build fails
+
+```bash
+docker compose logs <service>
+```
+
+Read the last 30–50 lines — they almost always point to the actual error (bad env var, port already in use on the host, etc.).
 
 ---
 
-# 12. Architecture Overview
+## 7. Architecture
 
 ```
-Browser
+   Browser
       │
-      │ HTTPS
+      │  HTTPS
       ▼
-Nginx
+   Nginx
       │
-      │ FastCGI
+      │  FastCGI
       ▼
-PHP-FPM
-      │
-      ▼
-WordPress
-      │
-      ├────────► Redis
-      │
-      └────────► MariaDB
+   PHP-FPM  ─────►  WordPress
+                       │
+                ┌──────┴──────┐
+                ▼             ▼
+             Redis         MariaDB
 ```
+
+---
+
+<div align="center">
+
+Back to [README](./README.md) · Deep dive in [DEV_DOC.md](./DEV_DOC.md)
+
+</div>
