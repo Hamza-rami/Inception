@@ -5,8 +5,8 @@ COMPOSE = docker compose -f srcs/docker-compose.yml
 all: up
 
 up:
-	@sudo mkdir -p $(DATA_PATH)/mariadb
-	@sudo mkdir -p $(DATA_PATH)/wordpress
+# 		@sudo mkdir -p $(DATA_PATH)/mariadb
+# 		@sudo mkdir -p $(DATA_PATH)/wordpress
 	$(COMPOSE) up --build -d
 
 down:
@@ -17,8 +17,8 @@ clean:
 
 fclean: clean
 	$(COMPOSE) down --rmi all -v
-	@sudo rm -rf $(DATA_PATH)/mariadb
-	@sudo rm -rf $(DATA_PATH)/wordpress
+# 	@sudo rm -rf $(DATA_PATH)/mariadb
+# 	@sudo rm -rf $(DATA_PATH)/wordpress
 
 re: fclean up
 
